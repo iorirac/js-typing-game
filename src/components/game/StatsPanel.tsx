@@ -10,6 +10,7 @@ interface StatsPanelProps {
   category: Category | 'All';
   difficulty: Difficulty | 'Mixed';
   isInfinite: boolean;
+  questionLimit: number;
 }
 
 export const StatsPanel: React.FC<StatsPanelProps> = ({
@@ -20,7 +21,8 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({
   missCount,
   category,
   difficulty,
-  isInfinite
+  isInfinite,
+  questionLimit
 }) => {
   return (
     <div style={{
@@ -37,7 +39,11 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({
         value={isInfinite ? `${timeLeft}s` : `${timeLeft}s`} 
         highlight={!isInfinite && timeLeft < 10} 
       />
-      <StatItem label="Completed" value={completedCount} />
+      <StatItem 
+         label="Progress" 
+         value={`${completedCount + 1} / ${questionLimit}`} 
+         small 
+      />
       <StatItem label="Accuracy" value={`${accuracy}%`} 
         color={accuracy > 95 ? 'var(--success)' : accuracy < 80 ? 'var(--error)' : undefined} 
       />

@@ -14,6 +14,7 @@ interface GameScreenProps {
   onStop: () => void;
   onToggleTheme: () => void;
   isInfinite: boolean;
+  questionLimit: number;
 }
 
 export const GameScreen: React.FC<GameScreenProps> = ({
@@ -24,7 +25,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   onReportProgress,
   onStop,
   onToggleTheme,
-  isInfinite
+  isInfinite,
+  questionLimit
 }) => {
   const { input, missCount, handleInput, handleKeyDown, stats, isCompleted } = useTypingEngine({
     targetCode: currentQuestion.code,
@@ -36,24 +38,25 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   const [hint, setHint] = useState<string | null>(null);
   const [hintCooldown, setHintCooldown] = useState(false);
 
+  // Use ref to access latest onNext with updated stats
+  const onNextRef = React.useRef(onNext);
+  useEffect(() => {
+    onNextRef.current = onNext;
+  }, [onNext]);
+
   // Auto-next on complete
   useEffect(() => {
     if (isCompleted) {
       // Report final stats for this question
-      // Note: stats from typingEngine might not be fully finalized if async state? 
-      // Actually stats are calculated on render.
-      // We report the delta. 
-      // "Correct chars" in session is cumulative.
-      // We report the TOTAL for this question? No, reportProgress adds to session.
-      // IF we report *at the end*, we report the total stats for this question.
       onReportProgress(missCount, currentQuestion.code.length, currentQuestion.id);
       
       const timer = setTimeout(() => {
-        onNext();
+        // Call the latest onNext which will have access to updated session stats from the re-render triggered by onReportProgress
+        onNextRef.current();
       }, 500); // 0.5s matching success animation if any
       return () => clearTimeout(timer);
     }
-  }, [isCompleted]);
+  }, [isCompleted]); // onReportProgress is stable or we don't depend on its latest value for valid execution context, but calling it updates parent state.
 
   const useHint = () => {
     if (hintCooldown || isCompleted) return;
@@ -90,6 +93,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         category={currentQuestion.category}
         difficulty={currentQuestion.difficulty}
         isInfinite={isInfinite}
+        questionLimit={questionLimit}
       />
 
       <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'minmax(0, 1.5fr) minmax(0, 1fr)', gap: '2rem', minHeight: 0 }}>

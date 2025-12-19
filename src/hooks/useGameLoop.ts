@@ -29,12 +29,14 @@ export const useGameLoop = () => {
     reviewMode: boolean;
     timeLimit: number;
     isInfinite: boolean;
+    questionLimit: number;
   }>({
     category: 'All',
     difficulty: 'Mixed',
     reviewMode: false,
     timeLimit: 90,
-    isInfinite: false
+    isInfinite: false,
+    questionLimit: 10
   });
 
   const timerRef = useRef<number | null>(null);
@@ -44,9 +46,10 @@ export const useGameLoop = () => {
     difficulty: Difficulty | 'Mixed', 
     reviewMode: boolean,
     timeLimit: number,
-    isInfinite: boolean
+    isInfinite: boolean,
+    questionLimit: number
   ) => {
-    setConfig({ category, difficulty, reviewMode, timeLimit, isInfinite });
+    setConfig({ category, difficulty, reviewMode, timeLimit, isInfinite, questionLimit });
     setSessionStats({
       correctChars: 0,
       missCount: 0,
@@ -54,11 +57,6 @@ export const useGameLoop = () => {
       endTime: null,
       completedQuestionIds: []
     });
-    // For infinite mode, we can show "elapsed time". 
-    // We'll trust `timeLeft` to store "Elapsed" in infinite mode, or "Remaining" in normal.
-    // Actually, simpler to keep timeLeft as "Remaining" and for Infinite just use elapsed calculation.
-    // Let's use `timeLeft` strictly for countdown if not infinite.
-    // If infinite, we just don't use `timeLeft` for stopping.
     setTimeLeft(isInfinite ? 0 : timeLimit);
     setStatus('playing');
     
@@ -78,9 +76,6 @@ export const useGameLoop = () => {
   useEffect(() => {
     if (status === 'playing') {
       timerRef.current = setInterval(() => {
-        // In infinite mode, we track time purely via Date.now() delta in UI?
-        // Or we can increment a counter. 
-        // Let's increment unique counter for infinite mode to show "Duration"
         if (config.isInfinite) {
             setTimeLeft(prev => prev + 1);
         } else {
@@ -100,13 +95,6 @@ export const useGameLoop = () => {
   }, [status, stopGame, config.isInfinite]);
 
   const reportProgress = (misses: number, chars: number, qId: string) => {
-    // Add logic here to update temporary session stats as user types? 
-    // Or just update at end of question?
-    // Requirement: "Status: ... Miss count / Correct ... " displayed live?
-    // If displayed live, we probably need `addStats(misses, chars)` increment method.
-    // The `useTypingEngine` has local stats. We can combine them in UI.
-    // But when question finishes, we MUST commit them.
-    
     setSessionStats(prev => ({
       ...prev,
       correctChars: prev.correctChars + chars,
@@ -114,7 +102,6 @@ export const useGameLoop = () => {
       completedQuestionIds: [...prev.completedQuestionIds, qId]
     }));
 
-    // Update persistent stats
     if (misses > 0) {
       setQuestionStats(prev => ({
         ...prev,
@@ -126,17 +113,20 @@ export const useGameLoop = () => {
   const nextQuestion = () => {
     if (status !== 'playing') return;
     
+    // Check limit
+    // Note: completedQuestionIds is updated in reportProgress, which happens BEFORE nextQuestion is called in GameScreen.
+    // So sessionStats.completedQuestionIds.length should be accurate.
+    if (sessionStats.completedQuestionIds.length >= config.questionLimit) {
+        stopGame();
+        return;
+    }
+    
     const pool = getQuestions(config.category, config.difficulty);
-    // Exclude completed? 
-    // selectNextQuestion handles history.
     const next = selectNextQuestion(pool, sessionStats.completedQuestionIds, config.reviewMode, questionStats);
     
     if (next) {
       setCurrentQuestion(next);
     } else {
-      // No more questions? Loop back or finish?
-      // selection logic loops back if pool runs out.
-      // If pool is empty (e.g. category has 0 questions), finish.
       if (pool.length === 0) stopGame();
     }
   };
@@ -147,10 +137,13 @@ export const useGameLoop = () => {
     currentQuestion,
     sessionStats,
     startGame,
-    stopGame, // Can be used for 'Reset'
+    stopGame,
     nextQuestion,
     reportProgress,
     isInfinite: config.isInfinite,
-    timeLimit: config.timeLimit
+    timeLimit: config.timeLimit,
+    questionLimit: config.questionLimit,
+    category: config.category,
+    difficulty: config.difficulty
   };
 };

@@ -42,3 +42,18 @@ export interface ScoreRecord {
   accuracy: number;
   difficulty: Difficulty | 'Mixed';
 }
+
+export interface HistoryRecord {
+  playedAt: string;
+  durationSeconds: number;
+  timeLimit: number;
+  questionLimit: number;
+  isInfinite: boolean;
+  completedCount: number;
+  wpm: number;
+  accuracy: number;
+  correctChars: number;
+  missCount: number;
+  category: Category | 'All';
+  difficulty: Difficulty | 'Mixed';
+}

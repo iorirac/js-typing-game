@@ -9,7 +9,8 @@ interface StartScreenProps {
     diff: Difficulty | 'Mixed', 
     review: boolean,
     timeLimit: number,
-    isInfinite: boolean
+    isInfinite: boolean,
+    questionLimit: number
   ) => void;
 }
 
@@ -23,6 +24,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({ onStart }) => {
     timeLimit: 90,
     isInfinite: false
   });
+  
+  const [questionLimit, setQuestionLimit] = useLocalStorage('js-typing-question-limit', 10);
 
   const categories: (Category | 'All')[] = [
     'All', 'Variables', 'Conditions', 'Loops', 'Arrays', 
@@ -32,7 +35,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ onStart }) => {
   const presets = [30, 60, 90, 120];
 
   const handleStart = () => {
-    onStart(category, difficulty, isReviewMode, timeConfig.timeLimit, timeConfig.isInfinite);
+    onStart(category, difficulty, isReviewMode, timeConfig.timeLimit, timeConfig.isInfinite, questionLimit);
   };
 
   return (
@@ -147,6 +150,53 @@ export const StartScreen: React.FC<StartScreenProps> = ({ onStart }) => {
                </div>
              </div>
            )}
+        </div>
+
+        <div style={{ height: '1px', background: 'var(--bg-tertiary)' }} />
+        
+        {/* Question Limit Setting */}
+        <div>
+           <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>Question Limit</label>
+           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+             <div style={{ display: 'flex', gap: '0.5rem' }}>
+               {[5, 10, 20, 30].map(cnt => (
+                 <button
+                   key={cnt}
+                   onClick={() => setQuestionLimit(cnt)}
+                   style={{
+                     flex: 1,
+                     padding: '0.5rem',
+                     borderRadius: '6px',
+                     border: `1px solid ${questionLimit === cnt ? 'var(--accent-color)' : 'var(--bg-tertiary)'}`,
+                     background: questionLimit === cnt ? 'rgba(56, 189, 248, 0.1)' : 'transparent',
+                     color: questionLimit === cnt ? 'var(--accent-color)' : 'var(--text-muted)',
+                   }}
+                 >
+                   {cnt}問
+                 </button>
+               ))}
+             </div>
+             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.5rem' }}>
+               <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Custom:</span>
+               <input 
+                 type="number" 
+                 min="1" 
+                 max="100" 
+                 value={questionLimit}
+                 onChange={(e) => setQuestionLimit(Math.max(1, Math.min(100, Number(e.target.value))))}
+                 style={{ 
+                   width: '80px', 
+                   padding: '0.25rem',
+                   borderRadius: '4px',
+                   border: '1px solid var(--bg-tertiary)',
+                   background: 'var(--bg-secondary)',
+                   color: 'var(--text-primary)',
+                   textAlign: 'center'
+                 }}
+               />
+               <span style={{ fontSize: '0.875rem' }}>questions</span>
+             </div>
+           </div>
         </div>
 
         {/* Review Mode Toggle */}
